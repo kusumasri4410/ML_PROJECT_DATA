@@ -2,7 +2,7 @@
 {% block title %}Predict Playground — ShroomSense{% endblock %}
 {% block content %}
 <h1 style="margin:0">Predict playground</h1>
-<p style="color:var(--muted)">Random real rows from <b>train.csv</b> → live model prediction with actual vs predicted, confidence and batch accuracy. Plus a custom mushroom builder below.</p>
+<p style="color:var(--muted)">Random <b>held-out validation rows</b> from train.csv (not used to fit the model) → live model prediction with actual vs predicted, confidence and batch accuracy. Plus a custom mushroom builder below.</p>
 
 <div class="card">
   <form method="get" action="/playground" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
@@ -39,7 +39,7 @@
         <td>{{ r.confidence if r.confidence is not none else '-' }}</td>
         <td><span class="badge {{ 'badge-ok' if r.correct else 'badge-bad' }}">{{ '✓' if r.correct else '✗' }}</span></td>
       </tr>
-      <tr><td></td><td colspan="10" style="color:var(--muted);font-size:.78rem">bruises={{ r.full_row.get('bruises') }} · n_bruises={{ r.full_row.get('number_of_bruises') }} · gill-spacing={{ r.full_row.get('gill-spacing') }} · stalk-root={{ r.full_row.get('stalk-root') }} · ring={{ r.full_row.get('ring-number') }}/{{ r.full_row.get('ring-type') }} · veil={{ r.full_row.get('veil-type') }}/{{ r.full_row.get('veil-color') }}</td></tr>
+      <tr><td></td><td colspan="10" style="color:var(--muted);font-size:.78rem">bruises={{ r.full_row.get('bruises') }} · n_bruises={{ r.full_row.get('number_of_bruises') }} · gill-spacing={{ r.full_row.get('gill-spacing') }} · stalk-root={{ r.full_row.get('stalk-root') }} · ring={{ r.full_row.get('ring-number') }}/{{ r.full_row.get('ring-type') }}</td></tr>
     {% endfor %}
     </tbody>
   </table></div>
@@ -54,13 +54,14 @@
       {% for col, vals in eda.options.items() %}
       <div><label>{{ col }}</label>
         <select name="{{ col }}">
-          {% for v in vals %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+          {% for v in vals %}<option value="{{ v }}" {{ 'selected' if form_values.get(col)==v else '' }}>{{ v }}</option>{% endfor %}
         </select></div>
       {% endfor %}
-      <div><label>number_of_bruises</label><input type="number" name="number_of_bruises" value="5" min="0" max="30"></div>
+      <div><label>number_of_bruises</label><input type="number" name="number_of_bruises" value="{{ form_values.get('number_of_bruises', 5) }}" min="0" max="30"></div>
     </div>
     <div style="margin-top:14px"><button class="btn btn-primary" type="submit" name="custom_submit" value="1">Predict my mushroom</button></div>
   </form>
+  {% if warning %}<p style="color:var(--amber)">{{ warning }}</p>{% endif %}
   {% if custom %}
   <div class="kv" style="margin-top:12px"><span>Predicted class</span><span class="badge {{ 'badge-e' if custom.predicted=='e' else 'badge-p' }}">{{ custom.predicted }} {{ '(edible)' if custom.predicted=='e' else '(poisonous)' }}</span></div>
   <div class="kv"><span>Confidence</span><b>{{ custom.confidence if custom.confidence is not none else '-' }}</b></div>

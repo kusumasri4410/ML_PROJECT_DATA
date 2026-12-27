@@ -54,21 +54,24 @@ ID_COLS = ["ID", "mushroom_id"]
 NUMERIC_FEATURES = ["number_of_bruises", "ring-number"]
 
 
+def read_csv(path):
+    """Read a dataset keeping the text 'None' as a real category.
+
+    pandas treats 'None' as missing by default, which would erase "no odor"
+    and "no ring". Only empty / whitespace-only cells count as missing.
+    """
+    df = pd.read_csv(path, keep_default_na=False, na_values=[""])
+    return df.replace(r"^\s*$", np.nan, regex=True)
+
+
 def load_and_clean(path=TRAIN_CSV):
-    df = pd.read_csv(path)
+    df = read_csv(path)
     df = df.dropna(subset=[TARGET]).copy()
     df[TARGET] = df[TARGET].astype(str).str.strip()
 
     # Drop leakage identifiers.
     dropped = [c for c in ID_COLS if c in df.columns]
     df = df.drop(columns=dropped)
-
-    # '' / whitespace-only -> NaN (becomes 'missing' category later).
-    # NOTE: the literal string 'None' is a valid category for odor
-    # (no odor) and ring-type (no ring), so it is preserved.
-    for col in df.columns:
-        if df[col].dtype == object:
-            df[col] = df[col].replace(r"^\s*$", np.nan, regex=True)
 
     # Coerce declared numerics ('None' -> NaN -> median-imputed).
     for col in NUMERIC_FEATURES:
